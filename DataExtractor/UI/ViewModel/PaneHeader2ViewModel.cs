@@ -65,6 +65,9 @@ namespace DataExtractor.UI
         private const string _displayName = "DataExtractor";
         private const string _addInId = "{2ad6fcf5-1ab0-41b3-a4aa-ace372bc7139}";
 
+        // Maximum time (in milliseconds) to wait for a post-process script.
+        private const int _scriptTimeoutMs = 5 * 60 * 1000;
+
         #endregion Constants
 
         #region Fields
@@ -1753,39 +1756,39 @@ namespace DataExtractor.UI
 			_dockPane.ExtractStatus = DockpaneMainViewModel.ExtractStatuses.Running;
 
 			// Write the first line to the log file.
-			FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
-            FileFunctions.WriteLine(_logFile, "Process started!");
-            FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
+			FileFunctions.WriteLine("-----------------------------------------------------------------------");
+            FileFunctions.WriteLine("Process started!");
+            FileFunctions.WriteLine("-----------------------------------------------------------------------");
 
             // Log version info.
-            FileFunctions.WriteLine(_logFile, "DataExtractor version: " + GetAddInVersion());
-            FileFunctions.WriteLine(_logFile, "XML profile: " + _toolConfig.XMLFile);
-            FileFunctions.WriteLine(_logFile, "Tool started by user: " + _userID);
+            FileFunctions.WriteLine("DataExtractor version: " + GetAddInVersion());
+            FileFunctions.WriteLine("XML profile: " + _toolConfig.XMLFile);
+            FileFunctions.WriteLine("Tool started by user: " + _userID);
 
             // If userid is temp.
             if (_userID == "Temp")
-                FileFunctions.WriteLine(_logFile, "User ID not found. User ID used will be 'Temp'.");
+                FileFunctions.WriteLine("User ID not found. User ID used will be 'Temp'.");
 
             // Log the selected UI options.
-            FileFunctions.WriteLine(_logFile, "");
-            FileFunctions.WriteLine(_logFile, "Selected UI options:");
-            FileFunctions.WriteLine(_logFile, "Upload partner table to server = '" + (uploadToServer ? "Yes" : "No") + "'");
+            FileFunctions.WriteLine("");
+            FileFunctions.WriteLine("Selected UI options:");
+            FileFunctions.WriteLine("Upload partner table to server = '" + (uploadToServer ? "Yes" : "No") + "'");
             if (uploadToServer && _selectedSQLLayers.Count == 0)
-                FileFunctions.WriteLine(_logFile, "Partner upload will be skipped because no SQL tables are selected");
-            FileFunctions.WriteLine(_logFile, "Apply exclusion clause = '" + (applyExclusionClause ? "Yes" : "No") + "'");
-            FileFunctions.WriteLine(_logFile, "Use centroids = '" + (useCentroids ? "Yes" : "No") + "'");
-            FileFunctions.WriteLine(_logFile, "Selection type = '" + selectionTypeOption.ToString() + "' (" + selectionTypeNum + ")");
+                FileFunctions.WriteLine("Partner upload will be skipped because no SQL tables are selected");
+            FileFunctions.WriteLine("Apply exclusion clause = '" + (applyExclusionClause ? "Yes" : "No") + "'");
+            FileFunctions.WriteLine("Use centroids = '" + (useCentroids ? "Yes" : "No") + "'");
+            FileFunctions.WriteLine("Selection type = '" + selectionTypeOption.ToString() + "' (" + selectionTypeNum + ")");
 
-            FileFunctions.WriteLine(_logFile, "Partners selected = " + _selectedPartners.Count);
-            FileFunctions.WriteLine(_logFile, "SQL extracts selected = " + _selectedSQLLayers.Count);
-            FileFunctions.WriteLine(_logFile, "Map extracts selected = " + _selectedMapLayers.Count);
-            FileFunctions.WriteLine(_logFile, "");
+            FileFunctions.WriteLine("Partners selected = " + _selectedPartners.Count);
+            FileFunctions.WriteLine("SQL extracts selected = " + _selectedSQLLayers.Count);
+            FileFunctions.WriteLine("Map extracts selected = " + _selectedMapLayers.Count);
+            FileFunctions.WriteLine("");
 
             // If exclusion clause is being applied.
             if (applyExclusionClause && !string.IsNullOrEmpty(_exclusionClause))
-                FileFunctions.WriteLine(_logFile, "Applying exclusion clause ... " + _exclusionClause);
+                FileFunctions.WriteLine("Applying exclusion clause ... " + _exclusionClause);
             else
-                FileFunctions.WriteLine(_logFile, "No exclusion clause will be applied");
+                FileFunctions.WriteLine("No exclusion clause will be applied");
 
             // Clear the partner features selection.
             await _mapFunctions.ClearLayerSelectionAsync(_partnerTable);
@@ -1794,30 +1797,30 @@ namespace DataExtractor.UI
             if (_selectedSQLLayers.Count > 0)
             {
                 if (useCentroids)
-                    FileFunctions.WriteLine(_logFile, "Selecting features using centroids ...");
+                    FileFunctions.WriteLine("Selecting features using centroids ...");
                 else
-                    FileFunctions.WriteLine(_logFile, "Selecting features using boundaries ...");
+                    FileFunctions.WriteLine("Selecting features using boundaries ...");
 
-                FileFunctions.WriteLine(_logFile, "Performing selection type '" + selectionTypeOption.ToString() + "' ...");
+                FileFunctions.WriteLine("Performing selection type '" + selectionTypeOption.ToString() + "' ...");
 
                 // Upload the partner table if required.
                 if (uploadToServer)
                 {
                     _dockPane.ProgressUpdate("Uploading table to server", -1, -1);
 
-                    FileFunctions.WriteLine(_logFile, "Uploading partner table to server ...");
+                    FileFunctions.WriteLine("Uploading partner table to server ...");
 
                     // Get the full layer path (in case it's nested in one or more groups).
                     string partnerLayerPath = await _mapFunctions.GetLayerPathAsync(_partnerTable);
 
                     if (!await ArcGISFunctions.CopyFeaturesAsync(partnerLayerPath, _sdeFile + @"\" + _targetSchema + "." + _partnerTable, false))
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Uploading partner table.");
+                        FileFunctions.WriteLine("Error: Uploading partner table.");
                         _extractErrors = true;
                         return false;
                     }
 
-                    FileFunctions.WriteLine(_logFile, "Upload to server complete.");
+                    FileFunctions.WriteLine("Upload to server complete.");
                 }
             }
 
@@ -1836,18 +1839,18 @@ namespace DataExtractor.UI
                 string partnerName = selectedPartner.PartnerName;
                 string partnerAbbr = selectedPartner.ShortName;
 
-                FileFunctions.WriteLine(_logFile, "");
-                FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
-                FileFunctions.WriteLine(_logFile, "Processing partner '" + partnerName + "' (" + partnerAbbr + ") ...");
-                FileFunctions.WriteLine(_logFile, "");
+                FileFunctions.WriteLine("");
+                FileFunctions.WriteLine("-----------------------------------------------------------------------");
+                FileFunctions.WriteLine("Processing partner '" + partnerName + "' (" + partnerAbbr + ") ...");
+                FileFunctions.WriteLine("");
 
                 // Process the selected partner.
                 if (!await ProcessPartnerAsync(selectedPartner, selectionTypeNum, applyExclusionClause, useCentroids, defaultPath, partnerFolder, gdbName, arcGISFolder, csvFolder, txtFolder))
                     _extractErrors = true;
 
                 // Log the completion of this partner.
-                FileFunctions.WriteLine(_logFile, "Processing for partner complete.");
-                FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
+                FileFunctions.WriteLine("Processing for partner complete.");
+                FileFunctions.WriteLine("-----------------------------------------------------------------------");
             }
 
             // Increment the progress value to the last step.
@@ -1871,9 +1874,9 @@ namespace DataExtractor.UI
         /// <param name="image"></param>
         private void StopExtract(string message, string image)
         {
-            FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
-            FileFunctions.WriteLine(_logFile, message);
-            FileFunctions.WriteLine(_logFile, "-----------------------------------------------------------------------");
+            FileFunctions.WriteLine("-----------------------------------------------------------------------");
+            FileFunctions.WriteLine(message);
+            FileFunctions.WriteLine("-----------------------------------------------------------------------");
 
             // Resume the map redrawing.
             _mapFunctions.PauseDrawing(false);
@@ -1911,7 +1914,7 @@ namespace DataExtractor.UI
         /// <returns>The task performing the asynchronous operation.</returns>
         private async Task CleanUpExtractAsync()
         {
-            FileFunctions.WriteLine(_logFile, "");
+            FileFunctions.WriteLine("");
 
             // Clear the partner features selection.
             await _mapFunctions.ClearLayerSelectionAsync(_partnerTable);
@@ -1945,7 +1948,7 @@ namespace DataExtractor.UI
             string filterClause = _partnerColumn + " = '" + partnerName + "' AND (" + _partnerClause + ")";
             if (!await _mapFunctions.SelectLayerByAttributesAsync(_partnerTable, filterClause, SelectionCombinationMethod.New))
             {
-                FileFunctions.WriteLine(_logFile, "Error: Selecting partner boundary.");
+                FileFunctions.WriteLine("Error: Selecting partner boundary.");
                 return false;
             }
 
@@ -1957,12 +1960,12 @@ namespace DataExtractor.UI
             // Count the selected features.
             if (partnerLayer.SelectionCount == 0)
             {
-                FileFunctions.WriteLine(_logFile, "Error: Partner not found in partner table.");
+                FileFunctions.WriteLine("Error: Partner not found in partner table.");
                 return false;
             }
             else if (partnerLayer.SelectionCount > 1)
             {
-                FileFunctions.WriteLine(_logFile, "Error: Duplicate entries for partner '" + partnerName + "' in the partner table.");
+                FileFunctions.WriteLine("Error: Duplicate entries for partner '" + partnerName + "' in the partner table.");
                 return false;
             }
 
@@ -1974,18 +1977,18 @@ namespace DataExtractor.UI
             string outFolder = defaultPath + @"\" + partnerFolder;
             if (FileFunctions.DirExists(outFolder))
             {
-                FileFunctions.WriteLine(_logFile, "Writing to output path '" + outFolder + "'.");
+                FileFunctions.WriteLine("Writing to output path '" + outFolder + "'.");
             }
             else
             {
-                FileFunctions.WriteLine(_logFile, "Creating output path '" + outFolder + "'.");
+                FileFunctions.WriteLine("Creating output path '" + outFolder + "'.");
                 try
                 {
                     Directory.CreateDirectory(outFolder);
                 }
                 catch (Exception ex)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Cannot create directory '" + outFolder + "'. System error: " + ex.Message);
+                    FileFunctions.WriteLine("Error: Cannot create directory '" + outFolder + "'. System error: " + ex.Message);
                     return false;
                 }
             }
@@ -1993,12 +1996,12 @@ namespace DataExtractor.UI
             // Log the GIS output formats required.
             string gisFormat = partner.GISFormat?.ToUpper().Trim();
             if (!string.IsNullOrEmpty(gisFormat))
-                FileFunctions.WriteLine(_logFile, "GIS output format(s) required: " + gisFormat);
+                FileFunctions.WriteLine("GIS output format(s) required: " + gisFormat);
 
             // Log the export formats required.
             string exportFormat = partner.ExportFormat?.ToUpper().Trim();
             if (!string.IsNullOrEmpty(exportFormat))
-                FileFunctions.WriteLine(_logFile, "Export format(s) required: " + exportFormat);
+                FileFunctions.WriteLine("Export format(s) required: " + exportFormat);
 
             //------------------------------------------------------------------
             // Let's start the SQL layers.
@@ -2012,15 +2015,15 @@ namespace DataExtractor.UI
 
                 if (tableCount > 0)
                 {
-                    FileFunctions.WriteLine(_logFile, string.Format("{0:n0}", tableCount) + " records selected.");
-                    FileFunctions.WriteLine(_logFile, "");
+                    FileFunctions.WriteLine(string.Format("{0:n0}", tableCount) + " records selected.");
+                    FileFunctions.WriteLine("");
 
                     foreach (SQLLayer sqlLayer in _selectedSQLLayers)
                     {
                         _dockPane.ProgressUpdate("Processing '" + partnerName + "'...", _extractCnt, _extractTot);
 
                         _extractCnt += 1;
-                        FileFunctions.WriteLine(_logFile, "Starting process " + _extractCnt + " of " + _extractTot + " ...");
+                        FileFunctions.WriteLine("Starting process " + _extractCnt + " of " + _extractTot + " ...");
 
                         // Process the required outputs from the spatial selection.
                         if (!await ProcessSQLLayerAsync(partner, sqlLayer, applyExclusionClause, outFolder, gdbName, arcGISFolder, csvFolder, txtFolder))
@@ -2029,20 +2032,20 @@ namespace DataExtractor.UI
                             _extractErrors = true;
                         }
 
-                        FileFunctions.WriteLine(_logFile, "Completed process " + _extractCnt + " of " + _extractTot + ".");
-                        FileFunctions.WriteLine(_logFile, "");
+                        FileFunctions.WriteLine("Completed process " + _extractCnt + " of " + _extractTot + ".");
+                        FileFunctions.WriteLine("");
                     }
                 }
                 else if (tableCount == 0)
                 {
-                    FileFunctions.WriteLine(_logFile, "Procedure returned no records.");
+                    FileFunctions.WriteLine("Procedure returned no records.");
                 }
                 else
                 {
                     return false;
                 }
 
-                FileFunctions.WriteLine(_logFile, "");
+                FileFunctions.WriteLine("");
 
                 // Clean up the sptial table after processing the partner.
                 if (!await ClearSpatialTableAsync(_defaultSchema, sqlTable, _userID))
@@ -2064,7 +2067,7 @@ namespace DataExtractor.UI
                     _dockPane.ProgressUpdate("Processing '" + partnerName + "'...", _extractCnt, _extractTot);
 
                     _extractCnt += 1;
-                    FileFunctions.WriteLine(_logFile, "Starting process " + _extractCnt + " of " + _extractTot + " ...");
+                    FileFunctions.WriteLine("Starting process " + _extractCnt + " of " + _extractTot + " ...");
 
                     // Process the required outputs from the GIS layers.
                     if (!await ProcessMapLayerAsync(partner, mapLayer, outFolder, gdbName, arcGISFolder, csvFolder, txtFolder))
@@ -2076,8 +2079,8 @@ namespace DataExtractor.UI
                     // Clear the selection in the input layer.
                     await _mapFunctions.ClearLayerSelectionAsync(mapLayer.LayerName);
 
-                    FileFunctions.WriteLine(_logFile, "Completed process " + _extractCnt + " of " + _extractTot + ".");
-                    FileFunctions.WriteLine(_logFile, "");
+                    FileFunctions.WriteLine("Completed process " + _extractCnt + " of " + _extractTot + ".");
+                    FileFunctions.WriteLine("");
                 }
             }
 
@@ -2119,14 +2122,14 @@ namespace DataExtractor.UI
             // Check the partner requires something.
             if (((string.IsNullOrEmpty(gisFormat)) && (string.IsNullOrEmpty(exportFormat)) && (string.IsNullOrEmpty(outputType))) || (string.IsNullOrEmpty(sqlFiles)))
             {
-                FileFunctions.WriteLine(_logFile, "Skipping output = '" + nodeName + "' - not required.");
+                FileFunctions.WriteLine("Skipping output = '" + nodeName + "' - not required.");
                 return true;
             }
 
             // Does the partner want this layer?
             if (!sqlFiles.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains(nodeName.Trim(), StringComparer.CurrentCultureIgnoreCase) && !sqlFiles.Equals("all", StringComparison.CurrentCultureIgnoreCase))
             {
-                FileFunctions.WriteLine(_logFile, "Skipping output = '" + nodeName + "' - not required.");
+                FileFunctions.WriteLine("Skipping output = '" + nodeName + "' - not required.");
                 return true;
             }
 
@@ -2146,7 +2149,7 @@ namespace DataExtractor.UI
             string inPolys = _sdeFile + @"\" + polyFeatureClass;
             string inFlatTable = _sdeFile + @"\" + flatTable;
 
-            FileFunctions.WriteLine(_logFile, "Processing output '" + nodeName + "' ...");
+            FileFunctions.WriteLine("Processing output '" + nodeName + "' ...");
 
             // Is the output spatial and do we need to split for polys/points?
             bool isSpatial = false;
@@ -2174,23 +2177,23 @@ namespace DataExtractor.UI
             }
 
             // Write the parameters to the log file.
-            FileFunctions.WriteLine(_logFile, string.Format("Column names are '{0}'.", outputColumns));
+            FileFunctions.WriteLine(string.Format("Column names are '{0}'.", outputColumns));
             if (!string.IsNullOrEmpty(whereClause))
-                FileFunctions.WriteLine(_logFile, string.Format("Where clause is '{0}'.", whereClause.Replace("\r\n", " ")));
+                FileFunctions.WriteLine(string.Format("Where clause is '{0}'.", whereClause.Replace("\r\n", " ")));
             else
-                FileFunctions.WriteLine(_logFile, "No where clause is specified.");
+                FileFunctions.WriteLine("No where clause is specified.");
             if (!string.IsNullOrEmpty(orderClause))
-                FileFunctions.WriteLine(_logFile, string.Format("Order by clause is '{0}'.", orderClause.Replace("\r\n", " ")));
+                FileFunctions.WriteLine(string.Format("Order by clause is '{0}'.", orderClause.Replace("\r\n", " ")));
             else
-                FileFunctions.WriteLine(_logFile, "No order by clause is specified.");
+                FileFunctions.WriteLine("No order by clause is specified.");
             if (isSplit)
-                FileFunctions.WriteLine(_logFile, "Data will be split into points and polygons.");
+                FileFunctions.WriteLine("Data will be split into points and polygons.");
 
             // Set the map output format.
             string mapOutputFormat = gisFormat;
             if (outputType is "GDB" or "SHP" or "DBF" or "GPKG")
             {
-                FileFunctions.WriteLine(_logFile, "Overriding the output type with '" + outputType + "' ...");
+                FileFunctions.WriteLine("Overriding the output type with '" + outputType + "' ...");
                 mapOutputFormat = outputType;
             }
 
@@ -2256,7 +2259,7 @@ namespace DataExtractor.UI
                     break;
 
                 default:
-                    FileFunctions.WriteLine(_logFile, "Error: Unknown output format '" + mapOutputFormat + "'.");
+                    FileFunctions.WriteLine("Error: Unknown output format '" + mapOutputFormat + "'.");
                     return false;
             }
 
@@ -2273,7 +2276,7 @@ namespace DataExtractor.UI
             string exportOutputFormat = exportFormat;
             if (outputType is "CSV" or "TXT")
             {
-                FileFunctions.WriteLine(_logFile, "Overriding the export type with '" + outputType + "' ...");
+                FileFunctions.WriteLine("Overriding the export type with '" + outputType + "' ...");
                 exportOutputFormat = outputType;
             }
 
@@ -2300,15 +2303,15 @@ namespace DataExtractor.UI
                     break;
 
                 default:
-                    FileFunctions.WriteLine(_logFile, "Error: Unknown export format '" + exportOutputFormat + "'.");
+                    FileFunctions.WriteLine("Error: Unknown export format '" + exportOutputFormat + "'.");
 
                     return false;
             }
 
-            // Output the text results if required.
+            // Export the text results if required.
             if (!string.IsNullOrEmpty(exportOutputFormat))
             {
-                if (!await CreateSQLExport(outputTable, exportOutputFormat, outPath, isSpatial, inPoints, inPolys, inFlatTable, outPath + @"\" + expFile))
+                if (!await CreateMapExport(outputTable, exportOutputFormat, outPath, expFile, outputColumns))
                 {
                     return false;
                 }
@@ -2316,11 +2319,11 @@ namespace DataExtractor.UI
                 // Trigger the macro if one exists
                 if (!string.IsNullOrEmpty(macroName))
                 {
-                    FileFunctions.WriteLine(_logFile, "Processing the export file ...");
+                    FileFunctions.WriteLine("Processing the export file ...");
 
                     if (!StartProcess(macroName, macroParm, outPath, expFile))
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Executing vbscript macro '" + macroName + "'.");
+                        FileFunctions.WriteLine("Error: Executing vbscript macro '" + macroName + "'.");
 
                         return false;
                     }
@@ -2347,7 +2350,7 @@ namespace DataExtractor.UI
         private async Task<bool> CreateSQLOutput(string outputTable, string mapOutputFormat, string outPath, string gdbName,
             bool isSpatial, string inPoints, string inPolys, string inFlatTable, string outPoints, string outPolys, string outFlat)
         {
-            FileFunctions.WriteLine(_logFile, "Extracting '" + outputTable + "' ...");
+            FileFunctions.WriteLine("Extracting '" + outputTable + "' ...");
 
             // Create the output path.
             if (!FileFunctions.DirExists(outPath))
@@ -2358,7 +2361,7 @@ namespace DataExtractor.UI
                 }
                 catch (Exception ex)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
+                    FileFunctions.WriteLine("Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
                     return false;
                 }
             }
@@ -2372,15 +2375,15 @@ namespace DataExtractor.UI
                 // Check the output geodatabase exists.
                 if (!FileFunctions.DirExists(outPath))
                 {
-                    FileFunctions.WriteLine(_logFile, "Creating output geodatabase ...");
+                    FileFunctions.WriteLine("Creating output geodatabase ...");
 
                     if (ArcGISFunctions.CreateFileGeodatabase(outPath) == null)
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Creating output geodatabase '" + outPath + "'.");
+                        FileFunctions.WriteLine("Error: Creating output geodatabase '" + outPath + "'.");
                         return false;
                     }
 
-                    FileFunctions.WriteLine(_logFile, "Output geodatabase created.");
+                    FileFunctions.WriteLine("Output geodatabase created.");
                 }
             }
             // If the output is in a GeoPackage.
@@ -2392,15 +2395,15 @@ namespace DataExtractor.UI
                 // Check the output GeoPackage exists.
                 if (!FileFunctions.FileExists(outPath))
                 {
-                    FileFunctions.WriteLine(_logFile, "Creating output GeoPackage ...");
+                    FileFunctions.WriteLine("Creating output GeoPackage ...");
 
                     if (!await ArcGISFunctions.CreateGeoPackageAsync(outPath))
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Creating output GeoPackage '" + outPath + "'.");
+                        FileFunctions.WriteLine("Error: Creating output GeoPackage '" + outPath + "'.");
                         return false;
                     }
 
-                    FileFunctions.WriteLine(_logFile, "Output GeoPackage created.");
+                    FileFunctions.WriteLine("Output GeoPackage created.");
                 }
             }
 
@@ -2414,7 +2417,7 @@ namespace DataExtractor.UI
                     {
                         if (!await ArcGISFunctions.CopyFeaturesAsync(inPoints, outPath + @"\" + outPoints, false))
                         {
-                            FileFunctions.WriteLine(_logFile, "Error: Outputing '" + inPoints + "' to '" + outPath + @"\" + outPoints + "'.");
+                            FileFunctions.WriteLine("Error: Outputing '" + inPoints + "' to '" + outPath + @"\" + outPoints + "'.");
                             return false;
                         }
 
@@ -2429,7 +2432,7 @@ namespace DataExtractor.UI
                     {
                         if (!await ArcGISFunctions.CopyFeaturesAsync(inPolys, outPath + @"\" + outPolys, false))
                         {
-                            FileFunctions.WriteLine(_logFile, "Error: Outputing '" + inPolys + "' to '" + outPath + @"\" + outPolys + "'");
+                            FileFunctions.WriteLine("Error: Outputing '" + inPolys + "' to '" + outPath + @"\" + outPolys + "'");
                             return false;
                         }
 
@@ -2446,7 +2449,7 @@ namespace DataExtractor.UI
                     {
                         if (!await ArcGISFunctions.CopyTableAsync(inPoints, outPath + @"\" + outPoints, false))
                         {
-                            FileFunctions.WriteLine(_logFile, "Error: Outputing '" + inPoints + "' to '" + outPath + @"\" + outPoints + "'");
+                            FileFunctions.WriteLine("Error: Outputing '" + inPoints + "' to '" + outPath + @"\" + outPoints + "'");
                             return false;
                         }
 
@@ -2461,7 +2464,7 @@ namespace DataExtractor.UI
                     {
                         if (!await ArcGISFunctions.CopyTableAsync(inPolys, outPath + @"\" + outPolys, false))
                         {
-                            FileFunctions.WriteLine(_logFile, "Error: Outputing '" + inPolys + "' to '" + outPath + @"\" + outPolys + "'");
+                            FileFunctions.WriteLine("Error: Outputing '" + inPolys + "' to '" + outPath + @"\" + outPolys + "'");
                             return false;
                         }
 
@@ -2476,7 +2479,7 @@ namespace DataExtractor.UI
             {
                 if (!await ArcGISFunctions.CopyTableAsync(inFlatTable, outPath + @"\" + outFlat, false))
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Outputing '" + inFlatTable + "' to '" + outPath + @"\" + outFlat + "'");
+                    FileFunctions.WriteLine("Error: Outputing '" + inFlatTable + "' to '" + outPath + @"\" + outFlat + "'");
                     return false;
                 }
 
@@ -2486,7 +2489,7 @@ namespace DataExtractor.UI
                     FileFunctions.DeleteFile(xmlOutFile); // Not checking for success at the moment.
             }
 
-            FileFunctions.WriteLine(_logFile, "Extract complete.");
+            FileFunctions.WriteLine("Extract complete.");
 
             return true;
         }
@@ -2506,7 +2509,7 @@ namespace DataExtractor.UI
         private async Task<bool> CreateSQLExport(string outputTable, string exportOutputFormat, string outPath,
             bool isSpatial, string inPoints, string inPolys, string inFlatTable, string expFile)
         {
-            FileFunctions.WriteLine(_logFile, "Exporting '" + outputTable + "' ...");
+            FileFunctions.WriteLine("Exporting '" + outputTable + "' ...");
 
             // Create the output path.
             if (!FileFunctions.DirExists(outPath))
@@ -2517,7 +2520,7 @@ namespace DataExtractor.UI
                 }
                 catch (Exception ex)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
+                    FileFunctions.WriteLine("Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
                     return false;
                 }
             }
@@ -2542,7 +2545,7 @@ namespace DataExtractor.UI
 
                     if (!result)
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Exporting '" + inPoints + "' to '" + expFile + "'");
+                        FileFunctions.WriteLine("Error: Exporting '" + inPoints + "' to '" + expFile + "'");
                         return false;
                     }
 
@@ -2560,7 +2563,7 @@ namespace DataExtractor.UI
 
                     if (!result)
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Exporting '" + inPolys + "' to '" + expFile + "'");
+                        FileFunctions.WriteLine("Error: Exporting '" + inPolys + "' to '" + expFile + "'");
                         return false;
                     }
                 }
@@ -2580,7 +2583,7 @@ namespace DataExtractor.UI
 
                 if (!result)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Exporting '" + inFlatTable + "' to '" + expFile + "'");
+                    FileFunctions.WriteLine("Error: Exporting '" + inFlatTable + "' to '" + expFile + "'");
                     return false;
                 }
 
@@ -2590,7 +2593,7 @@ namespace DataExtractor.UI
                     FileFunctions.DeleteFile(strXmlFile); // Not checking for success at the moment.
             }
 
-            FileFunctions.WriteLine(_logFile, "Export complete.");
+            FileFunctions.WriteLine("Export complete.");
 
             return true;
         }
@@ -2629,14 +2632,14 @@ namespace DataExtractor.UI
             // Check the partner requires something.
             if (((string.IsNullOrEmpty(gisFormat)) && (string.IsNullOrEmpty(exportFormat)) && (string.IsNullOrEmpty(outputType))) || (string.IsNullOrEmpty(mapFiles)))
             {
-                FileFunctions.WriteLine(_logFile, "Skipping output = '" + nodeName + "' - not required.");
+                FileFunctions.WriteLine("Skipping output = '" + nodeName + "' - not required.");
                 return true;
             }
 
             // Does the partner want this layer?
             if (!mapFiles.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Contains(nodeName.Trim(), StringComparer.CurrentCultureIgnoreCase) && !mapFiles.Equals("all", StringComparison.CurrentCultureIgnoreCase))
             {
-                FileFunctions.WriteLine(_logFile, "Skipping output = '" + nodeName + "' - not required.");
+                FileFunctions.WriteLine("Skipping output = '" + nodeName + "' - not required.");
                 return true;
             }
 
@@ -2655,19 +2658,19 @@ namespace DataExtractor.UI
                 mapFields.Add(mapField.Trim());
             }
 
-            FileFunctions.WriteLine(_logFile, "Processing output '" + nodeName + "' ...");
+            FileFunctions.WriteLine("Processing output '" + nodeName + "' ...");
 
-            FileFunctions.WriteLine(_logFile, string.Format("Column names are '{0}'.", outputColumns));
+            FileFunctions.WriteLine(string.Format("Column names are '{0}'.", outputColumns));
             if (!string.IsNullOrEmpty(whereClause))
-                FileFunctions.WriteLine(_logFile, string.Format("Where clause is '{0}'.", whereClause.Replace("\r\n", " ")));
+                FileFunctions.WriteLine(string.Format("Where clause is '{0}'.", whereClause.Replace("\r\n", " ")));
             else
-                FileFunctions.WriteLine(_logFile, "No where clause is specified.");
+                FileFunctions.WriteLine("No where clause is specified.");
             if (!string.IsNullOrEmpty(orderClause))
-                FileFunctions.WriteLine(_logFile, string.Format("Order by clause is '{0}'.", orderClause.Replace("\r\n", " ")));
+                FileFunctions.WriteLine(string.Format("Order by clause is '{0}'.", orderClause.Replace("\r\n", " ")));
             else
-                FileFunctions.WriteLine(_logFile, "No order by clause is specified.");
+                FileFunctions.WriteLine("No order by clause is specified.");
 
-            FileFunctions.WriteLine(_logFile, "Executing spatial selection ...");
+            FileFunctions.WriteLine("Executing spatial selection ...");
 
             // Get the full layer path (in case it's nested in one or more groups).
             string mapLayerPath = await _mapFunctions.GetLayerPathAsync(layerName);
@@ -2678,7 +2681,7 @@ namespace DataExtractor.UI
             // Firstly do the spatial selection.
             if (!await MapFunctions.SelectLayerByLocationAsync(mapLayerPath, partnerLayerPath))
             {
-                FileFunctions.WriteLine(_logFile, "Error: Creating selection using spatial query.");
+                FileFunctions.WriteLine("Error: Creating selection using spatial query.");
                 return false;
             }
 
@@ -2687,18 +2690,18 @@ namespace DataExtractor.UI
 
             if (inputLayer == null)
             {
-                FileFunctions.WriteLine(_logFile, "Error: Finding map layer '" + layerName + "'.");
+                FileFunctions.WriteLine("Error: Finding map layer '" + layerName + "'.");
                 return false;
             }
 
             // Refine the selection by attributes (if required).
             if (inputLayer.SelectionCount > 0 && !string.IsNullOrEmpty(whereClause))
             {
-                FileFunctions.WriteLine(_logFile, "Refining selection with criteria " + whereClause + " ...");
+                FileFunctions.WriteLine("Refining selection with criteria " + whereClause + " ...");
 
                 if (!await _mapFunctions.SelectLayerByAttributesAsync(layerName, whereClause, SelectionCombinationMethod.And))
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Creating subset selection using attribute query.");
+                    FileFunctions.WriteLine("Error: Creating subset selection using attribute query.");
                     return false;
                 }
             }
@@ -2709,17 +2712,17 @@ namespace DataExtractor.UI
             // If there is no selection then exit.
             if (featureCount == 0)
             {
-                FileFunctions.WriteLine(_logFile, "No features selected in '" + layerName + "'.");
+                FileFunctions.WriteLine("No features selected in '" + layerName + "'.");
                 return true;
             }
 
-            FileFunctions.WriteLine(_logFile, string.Format("{0:n0}", featureCount) + " features selected.");
+            FileFunctions.WriteLine(string.Format("{0:n0}", featureCount) + " features selected.");
 
             // Set the map output format.
             string mapOutputFormat = gisFormat;
             if (outputType is "GDB" or "SHP" or "DBF" or "GPKG")
             {
-                FileFunctions.WriteLine(_logFile, "Overriding the output type with '" + outputType + "' ...");
+                FileFunctions.WriteLine("Overriding the output type with '" + outputType + "' ...");
                 mapOutputFormat = outputType;
             }
 
@@ -2764,7 +2767,7 @@ namespace DataExtractor.UI
                     break;
 
                 default:
-                    FileFunctions.WriteLine(_logFile, "Error: Unknown output format '" + mapOutputFormat + "'.");
+                    FileFunctions.WriteLine("Error: Unknown output format '" + mapOutputFormat + "'.");
                     return false;
             }
 
@@ -2777,7 +2780,7 @@ namespace DataExtractor.UI
                 // Drop non-required fields.
                 if (!await _mapFunctions.KeepSelectedFieldsAsync(outputTable, mapFields))
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Removing unwanted fields.");
+                    FileFunctions.WriteLine("Error: Removing unwanted fields.");
                     {
                         // Remove and delete the feature layer from the map.
                         await ClearMapTablesAsync(outputTable, outPath + @"\" + outFile, deleteOutput);
@@ -2791,7 +2794,7 @@ namespace DataExtractor.UI
             string exportOutputFormat = exportFormat;
             if (outputType is "CSV" or "TXT")
             {
-                FileFunctions.WriteLine(_logFile, "Overriding the export type with '" + outputType + "' ...");
+                FileFunctions.WriteLine("Overriding the export type with '" + outputType + "' ...");
                 exportOutputFormat = outputType;
             }
 
@@ -2820,7 +2823,7 @@ namespace DataExtractor.UI
                     break;
 
                 default:
-                    FileFunctions.WriteLine(_logFile, "Error: Unknown export format '" + exportOutputFormat + "'.");
+                    FileFunctions.WriteLine("Error: Unknown export format '" + exportOutputFormat + "'.");
 
                     // Remove and delete the feature layer from the map.
                     await ClearMapTablesAsync(outputTable, outPath + @"\" + outFile, deleteOutput);
@@ -2842,11 +2845,11 @@ namespace DataExtractor.UI
                 // Trigger the macro if one exists.
                 if (!string.IsNullOrEmpty(macroName))
                 {
-                    FileFunctions.WriteLine(_logFile, "Processing the export file ...");
+                    FileFunctions.WriteLine("Processing the export file ...");
 
                     if (!StartProcess(macroName, macroParm, expPath, expFile))
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Executing vbscript macro '" + macroName + "'.");
+                        FileFunctions.WriteLine("Error: Executing vbscript macro '" + macroName + "'.");
                         {
                             // Remove and delete the feature layer from the map.
                             await ClearMapTablesAsync(outputTable, outPath + @"\" + outFile, deleteOutput);
@@ -2886,10 +2889,10 @@ namespace DataExtractor.UI
         /// <param name="gdbName"></param>
         /// <param name="outFile"></param>
         /// <returns>The task returns true if successful, false otherwise.</returns>
-        private async Task<bool> CreateMapOutput(string layerName, string outputTable, string mapOutputFormat,
+        private static async Task<bool> CreateMapOutput(string layerName, string outputTable, string mapOutputFormat,
             string outPath, string gdbName, string outFile)
         {
-            FileFunctions.WriteLine(_logFile, "Extracting '" + outputTable + "' ...");
+            FileFunctions.WriteLine("Extracting '" + outputTable + "' ...");
 
             // Create the output path.
             if (!FileFunctions.DirExists(outPath))
@@ -2900,7 +2903,7 @@ namespace DataExtractor.UI
                 }
                 catch (Exception ex)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
+                    FileFunctions.WriteLine("Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
                     return false;
                 }
             }
@@ -2914,15 +2917,15 @@ namespace DataExtractor.UI
                 // Check the output geodatabase exists.
                 if (!FileFunctions.DirExists(outPath))
                 {
-                    FileFunctions.WriteLine(_logFile, "Creating output geodatabase ...");
+                    FileFunctions.WriteLine("Creating output geodatabase ...");
 
                     if (ArcGISFunctions.CreateFileGeodatabase(outPath) == null)
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Creating output geodatabase '" + outPath + "'.");
+                        FileFunctions.WriteLine("Error: Creating output geodatabase '" + outPath + "'.");
                         return false;
                     }
 
-                    FileFunctions.WriteLine(_logFile, "Output geodatabase created.");
+                    FileFunctions.WriteLine("Output geodatabase created.");
                 }
             }
 
@@ -2935,22 +2938,22 @@ namespace DataExtractor.UI
                 // Check the output GeoPackage exists.
                 if (!FileFunctions.FileExists(outPath))
                 {
-                    FileFunctions.WriteLine(_logFile, "Creating output GeoPackage ...");
+                    FileFunctions.WriteLine("Creating output GeoPackage ...");
 
                     if (!await ArcGISFunctions.CreateGeoPackageAsync(outPath))
                     {
-                        FileFunctions.WriteLine(_logFile, "Error: Creating output GeoPackage '" + outPath + "'.");
+                        FileFunctions.WriteLine("Error: Creating output GeoPackage '" + outPath + "'.");
                         return false;
                     }
 
-                    FileFunctions.WriteLine(_logFile, "Output GeoPackage created.");
+                    FileFunctions.WriteLine("Output GeoPackage created.");
                 }
             }
 
             // Output the features.
             if (!await ArcGISFunctions.CopyFeaturesAsync(layerName, outPath + @"\" + outFile, true))
             {
-                FileFunctions.WriteLine(_logFile, "Error: Outputing '" + layerName + "' to '" + outPath + @"\" + outFile + "'.");
+                FileFunctions.WriteLine("Error: Outputing '" + layerName + "' to '" + outPath + @"\" + outFile + "'.");
                 return false;
             }
 
@@ -2959,7 +2962,7 @@ namespace DataExtractor.UI
             if (FileFunctions.FileExists(xmlOutFile))
                 FileFunctions.DeleteFile(xmlOutFile); // Not checking for success at the moment.
 
-            FileFunctions.WriteLine(_logFile, "Extract complete.");
+            FileFunctions.WriteLine("Extract complete.");
 
             return true;
         }
@@ -2976,7 +2979,7 @@ namespace DataExtractor.UI
         private async Task<bool> CreateMapExport(string outputTable, string exportOutputFormat, string outPath,
             string expFile, string outputColumns)
         {
-            FileFunctions.WriteLine(_logFile, "Exporting '" + outputTable + "' ...");
+            FileFunctions.WriteLine("Exporting '" + outputTable + "' ...");
 
             // Create the output path.
             if (!FileFunctions.DirExists(outPath))
@@ -2987,7 +2990,7 @@ namespace DataExtractor.UI
                 }
                 catch (Exception ex)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
+                    FileFunctions.WriteLine("Error: Cannot create directory '" + outPath + "'. System error: " + ex.Message);
                     return false;
                 }
             }
@@ -3006,7 +3009,7 @@ namespace DataExtractor.UI
 
             if (result <= 0)
             {
-                FileFunctions.WriteLine(_logFile, "Error exporting '" + outputTable + "' to '" + outPath + @"\" + expFile + "'.");
+                FileFunctions.WriteLine("Error exporting '" + outputTable + "' to '" + outPath + @"\" + expFile + "'.");
                 return false;
             }
 
@@ -3015,7 +3018,7 @@ namespace DataExtractor.UI
             if (FileFunctions.FileExists(strXmlFile))
                 FileFunctions.DeleteFile(strXmlFile); // Not checking for success at the moment.
 
-            FileFunctions.WriteLine(_logFile, "Export complete.");
+            FileFunctions.WriteLine("Export complete.");
             return true;
         }
 
@@ -3042,17 +3045,17 @@ namespace DataExtractor.UI
             // Validate the partner table.
             if (string.IsNullOrEmpty(sqlTable))
             {
-                FileFunctions.WriteLine(_logFile, "Skipping SQL outputs - table name is blank.");
+                FileFunctions.WriteLine("Skipping SQL outputs - table name is blank.");
                 return -1;
             }
 
             if (!_sqlTableNames.Contains(sqlTable))
             {
-                FileFunctions.WriteLine(_logFile, $"Skipping SQL outputs - table '{sqlTable}' - not found.");
+                FileFunctions.WriteLine($"Skipping SQL outputs - table '{sqlTable}' - not found.");
                 return -1;
             }
 
-            FileFunctions.WriteLine(_logFile, $"Executing SQL spatial selection from '{sqlTable}' ...");
+            FileFunctions.WriteLine($"Executing SQL spatial selection from '{sqlTable}' ...");
 
             // Build the stored procedure parameters.
             var parameters = new Dictionary<string, object>
@@ -3069,21 +3072,21 @@ namespace DataExtractor.UI
                 ["UseCentroids"] = useCentroids ? 1 : 0
             };
 
-            FileFunctions.WriteLine(_logFile, "SQL spatial selection starting ...");
+            FileFunctions.WriteLine("SQL spatial selection starting ...");
 
             // Run the procedure using ADO.NET.
             if (!await _sqlFunctions.ExecuteStoredProcedureAsync(storedProcedureName, parameters))
             {
-                FileFunctions.WriteLine(_logFile, "Error executing stored procedure '" + storedProcedureName + "'.");
+                FileFunctions.WriteLine("Error executing stored procedure '" + storedProcedureName + "'.");
                 return -1;
             }
 
-            FileFunctions.WriteLine(_logFile, "SQL spatial selection complete.");
+            FileFunctions.WriteLine("SQL spatial selection complete.");
 
             // Check that the output feature class exists.
             if (!await _sqlFunctions.FeatureClassExistsAsync(sqlOutputTable))
             {
-                FileFunctions.WriteLine(_logFile, $"SQL output table '{sqlOutputTable}' - not found.");
+                FileFunctions.WriteLine($"SQL output table '{sqlOutputTable}' - not found.");
                 return -1;
             }
 
@@ -3139,12 +3142,12 @@ namespace DataExtractor.UI
             string polyFC = $"{schema}.{targetTable}_poly";
             string flatTable = $"{schema}.{targetTable}_flat";
 
-            FileFunctions.WriteLine(_logFile, "Performing selection ...");
+            FileFunctions.WriteLine("Performing selection ...");
 
             // Execute the stored procedure.
             if (!await _sqlFunctions.ExecuteStoredProcedureAsync(storedProcedureName, parameters))
             {
-                FileFunctions.WriteLine(_logFile, "Error executing stored procedure '" + storedProcedureName + "'.");
+                FileFunctions.WriteLine("Error executing stored procedure '" + storedProcedureName + "'.");
                 return false;
             }
 
@@ -3155,7 +3158,7 @@ namespace DataExtractor.UI
 
             if (!success)
             {
-                FileFunctions.WriteLine(_logFile, "No records to extract.");
+                FileFunctions.WriteLine("No records to extract.");
                 return true;
             }
 
@@ -3173,11 +3176,11 @@ namespace DataExtractor.UI
 
                 if (maxCount == 0)
                 {
-                    FileFunctions.WriteLine(_logFile, "No records returned.");
+                    FileFunctions.WriteLine("No records returned.");
                     return true;
                 }
 
-                FileFunctions.WriteLine(_logFile, $"{_pointCount:n0} points to extract, {_polyCount:n0} polygons to extract.");
+                FileFunctions.WriteLine($"{_pointCount:n0} points to extract, {_polyCount:n0} polygons to extract.");
 
                 // Calculate the total row length for the table.
                 rowLength = _pointCount > 0
@@ -3192,12 +3195,12 @@ namespace DataExtractor.UI
 
                 if (maxCount == 0)
                 {
-                    FileFunctions.WriteLine(_logFile, "No records returned.");
+                    FileFunctions.WriteLine("No records returned.");
                     return true;
                 }
 
-                FileFunctions.WriteLine(_logFile, $"{_tableCount:n0} records to extract");
-                FileFunctions.WriteLine(_logFile, "Data is not spatial");
+                FileFunctions.WriteLine($"{_tableCount:n0} records to extract");
+                FileFunctions.WriteLine("Data is not spatial");
 
                 // Calculate the total row length for the table.
                 rowLength = _tableCount > 0 ? await _sqlFunctions.GetTableRowLengthAsync(flatTable) : 0;
@@ -3210,7 +3213,7 @@ namespace DataExtractor.UI
             // Check if the maximum record length will be exceeded
             if (rowLength > 4000)
             {
-                FileFunctions.WriteLine(_logFile, "Error: Record length exceeds maximum of 4,000 bytes.");
+                FileFunctions.WriteLine("Error: Record length exceeds maximum of 4,000 bytes.");
                 return false;
             }
 
@@ -3223,16 +3226,16 @@ namespace DataExtractor.UI
             string strDataSizeGb = $"{(double)maxDataSize / (1024 * 1024):n2}";
 
             if (maxDataSize > 1024 * 1024)
-                FileFunctions.WriteLine(_logFile, $"Maximum data size = {strDataSizeKb} Kb ({strDataSizeGb} Gb).");
+                FileFunctions.WriteLine($"Maximum data size = {strDataSizeKb} Kb ({strDataSizeGb} Gb).");
             else if (maxDataSize > 1024)
-                FileFunctions.WriteLine(_logFile, $"Maximum data size = {strDataSizeKb} Kb ({strDataSizeMb} Mb).");
+                FileFunctions.WriteLine($"Maximum data size = {strDataSizeKb} Kb ({strDataSizeMb} Mb).");
             else
-                FileFunctions.WriteLine(_logFile, $"Maximum data size = {strDataSizeKb} Kb.");
+                FileFunctions.WriteLine($"Maximum data size = {strDataSizeKb} Kb.");
 
             // Check if the maximum data size will be exceeded.
             if (maxDataSize > 2 * 1024 * 1024)
             {
-                FileFunctions.WriteLine(_logFile, "Error: Maximum data size exceeds 2 Gb.");
+                FileFunctions.WriteLine("Error: Maximum data size exceeds 2 Gb.");
                 return false;
             }
 
@@ -3262,7 +3265,7 @@ namespace DataExtractor.UI
             // Execute the procedure via ADO.NET.
             if (!await _sqlFunctions.ExecuteStoredProcedureAsync(storedProcedureName, parameters))
             {
-                FileFunctions.WriteLine(_logFile, "Error executing stored procedure '" + storedProcedureName + "'.");
+                FileFunctions.WriteLine("Error executing stored procedure '" + storedProcedureName + "'.");
                 return false;
             }
 
@@ -3274,7 +3277,7 @@ namespace DataExtractor.UI
             // Remove the feature layer from the map.
             if (!await _mapFunctions.RemoveLayerAsync(outputTable))
             {
-                FileFunctions.WriteLine(_logFile, "Error: Removing layer '" + outputTable + "' from map.");
+                FileFunctions.WriteLine("Error: Removing layer '" + outputTable + "' from map.");
                 return false;
             }
 
@@ -3285,7 +3288,7 @@ namespace DataExtractor.UI
                 // Delete the feature class.
                 if (!await ArcGISFunctions.DeleteFeatureClassAsync(outFile))
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Deleting output file '" + outFile + "'.");
+                    FileFunctions.WriteLine("Error: Deleting output file '" + outFile + "'.");
                     return false;
                 }
             }
@@ -3294,8 +3297,9 @@ namespace DataExtractor.UI
         }
 
         /// <summary>
-        /// Trigger the required VB macro to post-process the outputs for the
+        /// Trigger the required script to post-process the outputs for the
         /// current layer.
+        /// Supports both VBScript (.vbs) and PowerShell (.ps1).
         /// </summary>
         /// <param name="macroName"></param>
         /// <param name="macroParm"></param>
@@ -3304,34 +3308,111 @@ namespace DataExtractor.UI
         /// <returns>True if successful, false otherwise.</returns>
         public bool StartProcess(string macroName, string macroParm, string outPath, string outFile)
         {
-            using Process scriptProc = new();
+            // Check the script file exists before starting.
+            if (string.IsNullOrWhiteSpace(macroName) || !File.Exists(macroName))
+            {
+                FileFunctions.WriteLine($"Error: Script file '{macroName}' not found.");
 
-            // Set the process parameters.
-            scriptProc.StartInfo.FileName = @"wscript.exe";
-            scriptProc.StartInfo.WorkingDirectory = FileFunctions.GetDirectoryName(macroName);
-            scriptProc.StartInfo.UseShellExecute = true;
-            scriptProc.StartInfo.Arguments = string.Format("//B //Nologo \"{0}\" \"{1}\" \"{2}\" \"{3}\" \"{4}\"", macroName, macroParm, outPath, outFile, _logFile);
-            scriptProc.StartInfo.WindowStyle = ProcessWindowStyle.Hidden;
+                return false;
+            }
+
+            using Process scriptProc = new();
 
             try
             {
-                scriptProc.Start();
-                scriptProc.WaitForExit(); // <-- Optional if you want program running until your script exits.
+                // Set the common process parameters.
+                scriptProc.StartInfo.WorkingDirectory = FileFunctions.GetDirectoryName(macroName);
+                scriptProc.StartInfo.UseShellExecute = false;
+                scriptProc.StartInfo.CreateNoWindow = true;
 
+                // Determine the script type from the file extension.
+                string extension = Path.GetExtension(macroName).ToLowerInvariant();
+
+                switch (extension)
+                {
+                    case ".vbs":
+
+                        // Configure the VBScript process.
+                        scriptProc.StartInfo.FileName = Path.Combine(Environment.SystemDirectory,
+                            "wscript.exe");
+                        scriptProc.StartInfo.ArgumentList.Add("//B");
+                        scriptProc.StartInfo.ArgumentList.Add("//Nologo");
+
+                        break;
+
+                    case ".ps1":
+
+                        // Configure the PowerShell process.
+                        scriptProc.StartInfo.FileName = Path.Combine(Environment.SystemDirectory,
+                            @"WindowsPowerShell\v1.0\powershell.exe");
+                        scriptProc.StartInfo.ArgumentList.Add("-NoLogo");
+                        scriptProc.StartInfo.ArgumentList.Add("-NoProfile");
+                        scriptProc.StartInfo.ArgumentList.Add("-NonInteractive");
+                        scriptProc.StartInfo.ArgumentList.Add("-ExecutionPolicy");
+                        scriptProc.StartInfo.ArgumentList.Add("Bypass");
+                        scriptProc.StartInfo.ArgumentList.Add("-File");
+
+                        break;
+
+                    default:
+
+                        FileFunctions.WriteLine("Error: Unsupported script type: " + extension);
+
+                        return false;
+                }
+
+                // Add the script filename and common parameters.
+                scriptProc.StartInfo.ArgumentList.Add(macroName);
+                scriptProc.StartInfo.ArgumentList.Add(macroParm ?? string.Empty);
+                scriptProc.StartInfo.ArgumentList.Add(outPath ?? string.Empty);
+                scriptProc.StartInfo.ArgumentList.Add(outFile ?? string.Empty);
+                scriptProc.StartInfo.ArgumentList.Add(_logFile ?? string.Empty);
+
+                // Execute the script and wait for it to complete.
+                scriptProc.Start();
+
+                if (!scriptProc.WaitForExit(_scriptTimeoutMs))
+                {
+                    // Stop a hung script (and any child processes).
+                    try
+                    {
+                        if (!scriptProc.HasExited)
+                        {
+                            scriptProc.Kill(true);
+
+                            // Allow time for the process to terminate.
+                            if (!scriptProc.WaitForExit(5000))
+                            {
+                                FileFunctions.WriteLine($"Error: Script '{macroName}' did not terminate.");
+
+                                return false;
+                            }
+                        }
+
+                        FileFunctions.WriteLine($"Error: Script '{macroName}' timed out after {_scriptTimeoutMs / 1000} seconds.");
+                    }
+                    catch (Exception ex)
+                    {
+                        FileFunctions.WriteLine($"Error: Unable to terminate timed-out script '{macroName}'. {ex.Message}");
+                    }
+
+                    return false;
+                }
+
+                // Check the script exit code.
                 int exitcode = scriptProc.ExitCode;
                 if (exitcode != 0)
                 {
-                    FileFunctions.WriteLine(_logFile, "Error: Executing vbscript macro. Exit code : " + exitcode);
+                    FileFunctions.WriteLine($"Error: Executing script '{macroName}'. Exit code: {exitcode}");
+
                     return false;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                FileFunctions.WriteLine($"Error: Executing script '{macroName}'. {ex.Message}");
+
                 return false;
-            }
-            finally
-            {
-                scriptProc.Close();
             }
 
             return true;
