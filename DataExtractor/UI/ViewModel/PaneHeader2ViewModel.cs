@@ -571,44 +571,75 @@ namespace DataExtractor.UI
             UpdateFormControls();
             _dockPane.RefreshPanel1Buttons();
 
-            // Process the extracts.
-            bool success = await ProcessExtractsAsync();
-
-            // Indicate that the extract process has completed (successfully or not).
             string message;
             string image;
 
-            if (success)
+            try
             {
-                message = "Process complete!";
-                image = "Success";
-            }
-            else if (_extractErrors)
-            {
-                message = "Process ended with errors!";
-                image = "Error";
-            }
-            else if (_dockPane.ExtractStatus == DockpaneMainViewModel.ExtractStatuses.Cancelled)
+                // Process the extracts.
+                bool success;
+                try
+                {
+                    success = await ProcessExtractsAsync();
+                }
+                catch (Exception ex)
+                {
+                    success = false;
+                    _extractErrors = true;
+                    try { FileFunctions.WriteLine("Error: " + ex.Message); } catch { }
+                }
+
+                // Indicate that the extract process has completed (successfully or not).
+                if (success)
+                {
+                    message = "Process complete!";
+                    image = "Success";
+                }
+                else if (_extractErrors)
+                {
+                    message = "Process ended with errors!";
+                    image = "Error";
+                }
+                else if (_dockPane.ExtractStatus == DockpaneMainViewModel.ExtractStatuses.Cancelled)
+			    {
+                    message = "Process cancelled!";
+                    image = "Warning";
+                }
+                else
+                {
+                    message = "Process ended unexpectedly!";
+                    image = "Error";
+                }
+
+			    // Indicate the extract is completing (only while cleanup is underway).
+			    _dockPane.ExtractStatus = DockpaneMainViewModel.ExtractStatuses.Completing;
+			}
+			catch (Exception ex)
 			{
-                message = "Process cancelled!";
-                image = "Warning";
-            }
-            else
-            {
-                message = "Process ended unexpectedly!";
-                image = "Error";
-            }
+				_extractErrors = true;
+				message = "Process ended with errors!";
+				image = "Error";
+				try { FileFunctions.WriteLine("Error: " + ex.Message); } catch { }
+			}
 
-            // Finish up now the extract has stopped (successfully or not).
-            StopExtract(message, image);
-
-			// Indicate the extract is completing.
-			_dockPane.ExtractStatus = DockpaneMainViewModel.ExtractStatuses.Completing;
-
-            // Update the fields and buttons in the form.
-            UpdateFormControls();
-            _dockPane.RefreshPanel1Buttons();
-        }
+			try
+			{
+				// Finish up now the extract has stopped (successfully or not).
+				StopExtract(message, image);
+			}
+			catch (Exception ex)
+			{
+				try { FileFunctions.WriteLine("Error finishing extract: " + ex.Message); } catch { }
+			}
+			finally
+			{
+				// Always restore the idle state and refresh both tabs.
+				_dockPane.ExtractStatus = DockpaneMainViewModel.ExtractStatuses.NotStarted;
+				_dockPane.ProgressUpdate(null, -1, -1);
+				UpdateFormControls();
+				_dockPane.RefreshPanel1Buttons();
+			}
+		}
 
         /// <summary>
         /// Validate the form parameters.
@@ -1878,35 +1909,44 @@ namespace DataExtractor.UI
             FileFunctions.WriteLine(message);
             FileFunctions.WriteLine("-----------------------------------------------------------------------");
 
-            // Resume the map redrawing.
-            _mapFunctions.PauseDrawing(false);
+			try
+			{
+				// Resume the map redrawing.
+				_mapFunctions.PauseDrawing(false);
+			}
+			catch { }
 
-			// Indicate search has finished.
-			_dockPane.ExtractStatus = DockpaneMainViewModel.ExtractStatuses.NotStarted;
-			_dockPane.ProgressUpdate(null, -1, -1);
+			try
+			{
+				string imageSource = string.Format("pack://application:,,,/DataExtractor;component/Images/{0}32.png", image);
 
-			// Refresh the panel 1 controls now the extract has finished.
-			_dockPane.RefreshPanel1Buttons();
+				// Notify user of completion.
+				Notification notification = new()
+				{
+					Title = _displayName,
+					Severity = Notification.SeverityLevel.High,
+					Message = message,
+					ImageSource = new BitmapImage(new Uri(imageSource)) as ImageSource
+				};
+				FrameworkApplication.AddNotification(notification);
+			}
+			catch { }
 
-			string imageSource = string.Format("pack://application:,,,/DataExtractor;component/Images/{0}32.png", image);
+			try
+			{
+				// Flushes and closes all trace listeners.
+				CloseTraceLogging();
+			}
+			catch { }
 
-            // Notify user of completion.
-            Notification notification = new()
-            {
-                Title = _displayName,
-                Severity = Notification.SeverityLevel.High,
-                Message = message,
-                ImageSource = new BitmapImage(new Uri(imageSource)) as ImageSource
-            };
-            FrameworkApplication.AddNotification(notification);
-
-            // Flushes and closes all trace listeners.
-            CloseTraceLogging();
-
-            // Open the log file (if required).
-            if (OpenLogFile || _extractErrors)
-                Process.Start("notepad.exe", _logFile);
-        }
+			try
+			{
+				// Open the log file (if required).
+				if (OpenLogFile || _extractErrors)
+					Process.Start(new ProcessStartInfo("notepad.exe", _logFile) { UseShellExecute = true });
+			}
+			catch { }
+		}
 
         /// <summary>
         /// Clean up after the extract has completed (successfully or not).
