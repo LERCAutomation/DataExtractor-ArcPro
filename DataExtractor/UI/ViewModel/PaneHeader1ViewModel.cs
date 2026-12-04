@@ -186,7 +186,7 @@ namespace DataExtractor.UI
 
         #region SelectXMLPath Command
 
-        private ICommand _selectXMLPathCommand;
+        private RelayCommand _selectXMLPathCommand;
 
         /// <summary>
         /// Create the SelectXMLPath button command.
@@ -281,7 +281,7 @@ namespace DataExtractor.UI
 
         #region Load Profile Command
 
-        private ICommand _loadProfileCommand;
+        private RelayCommand _loadProfileCommand;
 
         /// <summary>
         /// Create the Open XML button command.
@@ -613,6 +613,9 @@ namespace DataExtractor.UI
             OnPropertyChanged(nameof(CanSelectXMLPath));
             OnPropertyChanged(nameof(CanSelectXMLProfile));
             OnPropertyChanged(nameof(CanLoadProfile));
+
+            _selectXMLPathCommand?.RaiseCanExecuteChanged();
+            _loadProfileCommand?.RaiseCanExecuteChanged();
         }
 
         #endregion Methods
